@@ -27,6 +27,15 @@ with patch("ai_answers.ollama_request", side_effect=AssertionError("unexpected A
     ):
         row, = resolver.resolve(phrase, online=False)
         assert target in row.get("source", "") and "forum.russia.online" in row["article_url"], (phrase, row)
+    import app_update
+    if tuple(map(int, app_update.VERSION.split("."))) >= (1, 2, 1):
+        for phrase, target in (
+            ("Кто лидер партии?", "Евгений Клубничкин"),
+            ("Кто основал вашу партию?", "Анатолий Чайка"),
+            ("Какие полномочия у премьер-министра?", "министров"),
+        ):
+            row, = resolver.resolve(phrase, online=True)
+            assert target in row["answer"] and row["article_url"], (phrase, row)
     pair = resolver.resolve("Дай определения: преамбула и юрисдикция", online=False)
     assert len(pair) == 2 and all(r["kind"] == "answer" for r in pair), pair
 print("Offline lookup, glossary, double question, party, chain of command and project rule: OK")
