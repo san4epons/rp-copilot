@@ -112,21 +112,30 @@ answers = []
 previews = []
 last = ""
 shown = ""
-while time.monotonic() < deadline and not playback_done.is_set():
-    root.update()
-    time.sleep(0.01)
+def sample_screen():
+    global started, last, shown
     if not started and app.device.get():
         app.toggle_audio()
         started = True
+    stamp = time.monotonic()
     text = app.heard.get()
     answer = app.body.get("1.0", "end-1c")
     if text and text != last:
-        previews.append((time.monotonic(), text))
+        previews.append((stamp, text))
         last = text
     if answer and answer != shown:
-        answers.append((time.monotonic(), answer))
+        answers.append((stamp, answer))
         shown = answer
-root.update()
+    if stamp >= deadline or playback_done.is_set():
+        root.quit()
+    else:
+        root.after(15, sample_screen)
+
+
+# Exercise the same main loop as the desktop entry point. update() drains an
+# arbitrary number of subsequent timer events before its caller can sample.
+root.after(15, sample_screen)
+root.mainloop()
 results = []
 for idx, mark in enumerate(marks):
     if "end" not in mark:

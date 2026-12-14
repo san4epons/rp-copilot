@@ -38,8 +38,8 @@ if sys.platform == "win32":
     with wave.open(str(Path(__file__).parent / "fixtures/preamble.wav")) as audio:
         pcm = audio.readframes(audio.getnframes())
     reply = subprocess.run(
-        [str(package / "whisper/rp-whisper.exe"), str(package / "models/ggml-small-q5_1.bin")],
-        input=struct.pack("<I", len(pcm)) + pcm, capture_output=True, check=True, timeout=40,
+        [str(package / "whisper/rp-whisper.exe"), "models/ggml-small-q5_1.bin"],
+        cwd=package, input=struct.pack("<I", len(pcm)) + pcm, capture_output=True, check=True, timeout=40,
     )
     phrase = reply.stdout.decode("utf-8").strip()
     print("Glossary audio recognized:", phrase, flush=True)
