@@ -36,6 +36,25 @@ with patch("ai_answers.ollama_request", side_effect=AssertionError("unexpected A
         ):
             row, = resolver.resolve(phrase, online=True)
             assert target in row["answer"] and row["article_url"], (phrase, row)
+    if tuple(map(int, app_update.VERSION.split("."))) >= (1, 2, 2):
+        topics = index.forum_rules.topics
+        assert len({topic["id"] for topic in topics}) == 22
+        posts = [post for topic in topics for post in topic["posts"]]
+        assert len({post["url"] for post in posts}) == 33
+        assert sum(post["kind"] == "history" for post in posts) == 11
+        catalog = (package / "app/base/knowledge.html").read_text(encoding="utf-8")
+        assert all(post["url"] in catalog and post["lines"] for post in posts)
+        for phrase, target, fragment in (
+            ("Что изменилось в ПГО?", "200 000", "#post-160991"),
+            ("Какой лимит взятки по ПГО?", "200.000", "#post-11"),
+            ("Сколько человек на аирдропе?", "70 человек", "#post-159568"),
+            ("А на Тверском?", "100 человек", "#post-17377"),
+            ("Пункт 2.1 правил выборов на Арбатском", "18 лет", "#post-97166"),
+            ("Какой график нападения на армию на Кутузовском?", "16:00", "#post-17668"),
+        ):
+            row, = resolver.resolve(phrase, online=True)
+            assert target in row["answer"] and fragment in row["article_url"], (phrase, row)
+        print("All 22 forum topics, 33 posts, jurisdiction, history and offline catalog: OK")
     pair = resolver.resolve("Дай определения: преамбула и юрисдикция", online=False)
     assert len(pair) == 2 and all(r["kind"] == "answer" for r in pair), pair
 print("Offline lookup, glossary, double question, party, chain of command and project rule: OK")
