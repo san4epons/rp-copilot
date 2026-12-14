@@ -50,6 +50,11 @@ def source_is(key):
 
 try:
     root.update()
+    send("облачный кофейник", "button")
+    wait_for(
+        lambda: "не наш" in app.body.get("1.0", "end-1c").lower(),
+        "first manual miss in the answer area",
+    )
     send("Чем занимается ФСО?", "button")
     wait_for(
         lambda: source_is("12.1") and "охран" in app.body.get("1.0", "end").lower(),
