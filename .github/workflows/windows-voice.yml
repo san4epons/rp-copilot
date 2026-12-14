@@ -63,6 +63,15 @@ jobs:
         run: |
           & '.\РП тест\RP Copilot\runtime\python.exe' -B -X utf8 checks/lookup_check.py 'РП тест/RP Copilot'
           exit $LASTEXITCODE
+      - name: Check packaged glossary, forum rules and overlay appearance
+        if: startsWith(inputs.release, 'v1.2.')
+        shell: pwsh
+        run: |
+          $python = '.\РП тест\RP Copilot\runtime\python.exe'
+          & $python -B -X utf8 checks/knowledge_check.py 'РП тест/RP Copilot'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -B -X utf8 checks/appearance_check.py 'РП тест/RP Copilot'
+          exit $LASTEXITCODE
       - name: Download the official stable Windows ZIP from the application menu
         if: inputs.release != 'v1.0.0' && inputs.release != 'v1.1.0' && inputs.release != 'v1.1.1'
         shell: pwsh

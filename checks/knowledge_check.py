@@ -1,0 +1,27 @@
+"""Verify the bundled reference through the same resolver used by the overlay."""
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+package = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(package / "app"))
+from assistant import BRIEFING, Index
+from ai_answers import Answers
+
+index = Index(package / "app/base")
+resolver = Answers(index, BRIEFING)
+with patch("ai_answers.ollama_request", side_effect=AssertionError("unexpected AI request")):
+    for phrase in ("преамбола", "что такое преамбула", "Объясни простыми словами термин преамбула"):
+        row, = resolver.resolve(phrase, online=True)
+        assert row["kind"] == "answer" and "преамбул" in row["source"].lower(), (phrase, row)
+        assert "https://" in row["article_url"] and "forum.russia.online" not in row["article_url"]
+    for phrase, target in (
+        ("Кому подчиняются сотрудники МВД?", "ПГО"),
+        ("Кто кандидат в премьеры от нашей партии?", "ПНС"),
+        ("Пункт 1.1 правил криминальных организаций", "Правила криминальных организаций"),
+    ):
+        row, = resolver.resolve(phrase, online=False)
+        assert target in row.get("source", "") and "forum.russia.online" in row["article_url"], (phrase, row)
+    pair = resolver.resolve("Дай определения: преамбула и юрисдикция", online=False)
+    assert len(pair) == 2 and all(r["kind"] == "answer" for r in pair), pair
+print("Offline lookup, glossary, double question, party, chain of command and project rule: OK")
