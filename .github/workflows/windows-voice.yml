@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       patch:
-        description: Check upgrading from version 1.0 using the small ZIP
+        description: Check upgrading the previous release using its small ZIP
         type: boolean
         default: false
 permissions:
@@ -30,15 +30,22 @@ jobs:
           PATCH: ${{ inputs.patch }}
         run: |
           if ($env:RELEASE -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag' }
-          $base = if ($env:PATCH -eq 'true') { 'v1.0.0' } else { $env:RELEASE }
+          $base = $env:RELEASE
+          if ($env:PATCH -eq 'true') {
+            switch ($env:RELEASE) {
+              'v1.1.0' { $base = 'v1.0.0'; $update = 'RP-Copilot-Update-1.0-to-1.1.zip' }
+              'v1.1.1' { $base = 'v1.1.0'; $update = 'RP-Copilot-Update-1.1-to-1.1.1.zip' }
+              default { throw 'No patch for this release' }
+            }
+          }
           gh release download $base -R $env:GITHUB_REPOSITORY -p RP-Copilot-Windows-x64.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item 'РП тест' -ItemType Directory | Out-Null
           [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path 'RP-Copilot-Windows-x64.zip').Path, (Resolve-Path 'РП тест').Path)
           if ($env:PATCH -eq 'true') {
-            gh release download $env:RELEASE -R $env:GITHUB_REPOSITORY -p RP-Copilot-Update-1.0-to-1.1.zip
+            gh release download $env:RELEASE -R $env:GITHUB_REPOSITORY -p $update
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path 'RP-Copilot-Update-1.0-to-1.1.zip').Path, (Resolve-Path 'РП тест').Path, $true)
+            [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $update).Path, (Resolve-Path 'РП тест').Path, $true)
           }
       - name: Exercise speech capture, pause without callbacks, follow-up, and overlay
         shell: pwsh
