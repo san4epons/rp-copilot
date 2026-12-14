@@ -6,6 +6,10 @@ on:
         description: Release tag to check
         required: true
         default: v1.0.0
+      lookup:
+        description: Check manual lookup and visible feedback on older releases
+        type: boolean
+        default: false
       patch:
         description: Check upgrading from version 1.0 using the small ZIP
         type: boolean
@@ -44,6 +48,12 @@ jobs:
           $flags = @()
           if ($env:RELEASE -ne 'v1.0.0') { $flags += '--require-live-text' }
           & '.\РП тест\RP Copilot\runtime\python.exe' -B -X utf8 checks/voice_check.py 'РП тест/RP Copilot' measurements @flags
+          exit $LASTEXITCODE
+      - name: Check manual lookup by button and Enter and voice search
+        if: inputs.lookup || (inputs.release != 'v1.0.0' && inputs.release != 'v1.1.0')
+        shell: pwsh
+        run: |
+          & '.\РП тест\RP Copilot\runtime\python.exe' -B -X utf8 checks/lookup_check.py 'РП тест/RP Copilot'
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         if: always()
