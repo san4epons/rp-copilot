@@ -83,3 +83,13 @@ if gdi.GetDIBits(mem,bitmap,0,h,image,ctypes.create_string_buffer(header),0):
 gdi.DeleteObject(bitmap);gdi.DeleteDC(mem);user.ReleaseDC(hwnd,dc)
 app.close();assert started and len(results)==2,results
 if STRICT:assert all(r['first_text_ms'] is not None and r['answer_after_speech_ms'] is not None and r['answer_after_speech_ms']<2200 for r in results),results
+
+if STRICT:
+    import subprocess
+    helper=PACKAGE/'whisper/rp-whisper.exe'
+    with wave.open(str(fixtures/'question.wav'),'rb') as wav: sample=wav.readframes(wav.getnframes())
+    packet=struct.pack('<I',len(sample))+sample
+    output=subprocess.run([str(helper),'models/ggml-small-q5_1.bin'],input=packet*2,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=40)
+    lines=output.stdout.decode('utf-8','replace').splitlines()
+    print('Whisper reused for two phrases:',lines,flush=True)
+    assert output.returncode==0 and len(lines)==2 and all('программ' in t.lower() for t in lines),(output.returncode,output.stderr[-1500:])

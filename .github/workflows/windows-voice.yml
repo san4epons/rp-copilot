@@ -24,7 +24,7 @@ jobs:
           gh release download $env:RELEASE -R $env:GITHUB_REPOSITORY -p RP-Copilot-Windows-x64.zip
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item 'РП тест' -ItemType Directory | Out-Null
-          tar -xf RP-Copilot-Windows-x64.zip -C 'РП тест'
+          [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path 'RP-Copilot-Windows-x64.zip').Path, (Resolve-Path 'РП тест').Path)
       - name: Exercise speech capture, pause without callbacks, follow-up, and overlay
         shell: pwsh
         env:
