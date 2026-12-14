@@ -35,6 +35,7 @@ jobs:
             switch ($env:RELEASE) {
               'v1.1.0' { $base = 'v1.0.0'; $update = 'RP-Copilot-Update-1.0-to-1.1.zip' }
               'v1.1.1' { $base = 'v1.1.0'; $update = 'RP-Copilot-Update-1.1-to-1.1.1.zip' }
+              'v1.1.2' { $base = 'v1.1.1'; $update = 'RP-Copilot-Update-1.1.1-to-1.1.2.zip' }
               default { throw 'No patch for this release' }
             }
           }
@@ -61,6 +62,12 @@ jobs:
         shell: pwsh
         run: |
           & '.\РП тест\RP Copilot\runtime\python.exe' -B -X utf8 checks/lookup_check.py 'РП тест/RP Copilot'
+          exit $LASTEXITCODE
+      - name: Download the official stable Windows ZIP from the application menu
+        if: inputs.release != 'v1.0.0' && inputs.release != 'v1.1.0' && inputs.release != 'v1.1.1'
+        shell: pwsh
+        run: |
+          & '.\РП тест\RP Copilot\runtime\python.exe' -B -X utf8 checks/update_check.py 'РП тест/RP Copilot'
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         if: always()
