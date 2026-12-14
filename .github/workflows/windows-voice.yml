@@ -58,13 +58,13 @@ jobs:
           & '.\РП тест\RP Copilot\runtime\python.exe' -B -X utf8 checks/voice_check.py 'РП тест/RP Copilot' measurements @flags
           exit $LASTEXITCODE
       - name: Check manual lookup by button and Enter and voice search
-        if: inputs.lookup || (inputs.release != 'v1.0.0' && inputs.release != 'v1.1.0')
+        if: ${{ !cancelled() && (inputs.lookup || (inputs.release != 'v1.0.0' && inputs.release != 'v1.1.0')) }}
         shell: pwsh
         run: |
           & '.\РП тест\RP Copilot\runtime\python.exe' -B -X utf8 checks/lookup_check.py 'РП тест/RP Copilot'
           exit $LASTEXITCODE
       - name: Check packaged glossary, forum rules and overlay appearance
-        if: startsWith(inputs.release, 'v1.2.')
+        if: ${{ !cancelled() && startsWith(inputs.release, 'v1.2.') }}
         shell: pwsh
         run: |
           $python = '.\РП тест\RP Copilot\runtime\python.exe'

@@ -99,6 +99,13 @@ pa.PyAudio = Endpoint
 root = ui["tk"].Tk()
 app = ui["Overlay"](root)
 app.refresh_at = time.monotonic() + 999
+events = []
+handle = app.handle
+def observe(kind, data):
+    if kind in {"preview", "heard", "answer", "ai", "unmatched", "capture_error", "listening", "audio_notice"}:
+        events.append((time.monotonic(), kind, data.get("text", data.get("answer", ""))[:180]))
+    return handle(kind, data)
+app.handle = observe
 started = False
 deadline = time.monotonic() + 32
 answers = []
@@ -154,6 +161,9 @@ print(
     [(round(t - marks[0]["start"], 2), x) for t, x in previews] if marks else [],
     flush=True,
 )
+print("PLAYBACK", [(round(m["start"] - marks[0]["start"], 3), round(m["end"] - marks[0]["start"], 3)) for m in marks if "end" in m], flush=True)
+if marks:
+    print("EVENTS", [(round(t - marks[0]["start"], 3), k, text) for t, k, text in events], flush=True)
 print("LAST_STATUS", app.status.get(), flush=True)
 (OUTPUT / "timings.json").write_text(json.dumps(results), encoding="utf-8")
 # Render an actual Tk window with its current transcript, answer and source link.
