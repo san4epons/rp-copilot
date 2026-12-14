@@ -1,0 +1,41 @@
+name: Windows voice check
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release tag to check
+        required: true
+        default: v1.0.0
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and unpack the actual Windows ZIP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if ($env:RELEASE -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag' }
+          gh release download $env:RELEASE -R $env:GITHUB_REPOSITORY -p RP-Copilot-Windows-x64.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item 'РП тест' -ItemType Directory | Out-Null
+          tar -xf RP-Copilot-Windows-x64.zip -C 'РП тест'
+      - name: Exercise speech capture, pause without callbacks, follow-up, and overlay
+        shell: pwsh
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          $flags = @()
+          if ($env:RELEASE -ne 'v1.0.0') { $flags += '--require-live-text' }
+          & '.\РП тест\RP Copilot\runtime\python.exe' -B -X utf8 checks/voice_check.py 'РП тест/RP Copilot' measurements @flags
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-voice-measurements
+          path: measurements/
