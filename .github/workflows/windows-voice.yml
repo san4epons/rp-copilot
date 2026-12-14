@@ -72,6 +72,17 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & $python -B -X utf8 checks/appearance_check.py 'РП тест/RP Copilot'
           exit $LASTEXITCODE
+      - name: Check speech normalization, long questions and pinning through a second recorded question
+        if: ${{ !cancelled() && !contains(fromJSON('["v1.0.0","v1.1.0","v1.1.1","v1.1.2","v1.2.0","v1.2.1","v1.2.2"]'), inputs.release) }}
+        shell: pwsh
+        run: |
+          $python = '.\РП тест\RP Copilot\runtime\python.exe'
+          & $python -B -X utf8 checks/speech_lookup_check.py 'РП тест/RP Copilot'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -B -X utf8 checks/appearance_pin_check.py 'РП тест/RP Copilot'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -B -X utf8 checks/voice_check.py 'РП тест/RP Copilot' measurements --pin-and-review
+          exit $LASTEXITCODE
       - name: Download the official stable Windows ZIP from the application menu
         if: inputs.release != 'v1.0.0' && inputs.release != 'v1.1.0' && inputs.release != 'v1.1.1'
         shell: pwsh

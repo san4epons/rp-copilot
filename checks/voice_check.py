@@ -14,6 +14,8 @@ from pathlib import Path
 PACKAGE = Path(sys.argv[1]).resolve()
 OUTPUT = Path(sys.argv[2]).resolve()
 STRICT = "--require-live-text" in sys.argv
+PIN_TEST = "--pin-and-review" in sys.argv
+first_pinned = threading.Event()
 OUTPUT.mkdir(parents=True, exist_ok=True)
 os.chdir(PACKAGE)
 os.environ["LOCALAPPDATA"] = tempfile.mkdtemp()
@@ -29,7 +31,7 @@ except (OSError, RuntimeError, LookupError) as error:
     print("WASAPI enumeration:", repr(error), flush=True)
 fixtures = Path(__file__).resolve().parent / "fixtures"
 pcm = []
-for name in ["question", "followup"]:
+for name in (["question", "preamble"] if PIN_TEST else ["question", "followup"]):
     with wave.open(str(fixtures / (name + ".wav")), "rb") as wav:
         raw = wav.readframes(wav.getnframes())
     chunks = [raw[i : i + 3200] for i in range(0, len(raw), 3200)]
@@ -65,7 +67,7 @@ class Stream:
         return True
 
     def play(self):
-        for clip in pcm:
+        for index, clip in enumerate(pcm):
             marks.append({"start": time.monotonic()})
             for i in range(0, len(clip), 19200):
                 if self.closed.wait(0.1):
@@ -73,7 +75,10 @@ class Stream:
                 self.cb(clip[i : i + 19200], 4800, {}, 0)
             marks[-1]["end"] = time.monotonic()
             # Some playback endpoints deliver no more callbacks after the last sound.
-            if self.closed.wait(2.65):
+            if PIN_TEST and index == 0:
+                if not first_pinned.wait(20):
+                    return
+            elif self.closed.wait(12 if PIN_TEST else 2.65):
                 return
         playback_done.set()
 
@@ -107,13 +112,15 @@ def observe(kind, data):
     return handle(kind, data)
 app.handle = observe
 started = False
-deadline = time.monotonic() + 32
+deadline = time.monotonic() + (55 if PIN_TEST else 32)
+pinned_view = None
+pin_result = None
 answers = []
 previews = []
 last = ""
 shown = ""
 def sample_screen():
-    global started, last, shown
+    global started, last, shown, pinned_view, pin_result
     if not started and app.device.get():
         app.toggle_audio()
         started = True
@@ -126,6 +133,21 @@ def sample_screen():
     if answer and answer != shown:
         answers.append((stamp, answer))
         shown = answer
+    if PIN_TEST and app.latest_answer:
+        latest = app.latest_answer[0]
+        view = (app.question.get(), answer, tuple(app.links))
+        if not first_pinned.is_set() and "четырёх звёзд" in latest.get("answer", "").lower():
+            app.pin_button.invoke()
+            if app.pinned:
+                pinned_view = view
+                first_pinned.set()
+        elif first_pinned.is_set() and "преамбул" in latest.get("source", "").lower():
+            unchanged = view == pinned_view and app.pinned
+            app.pin_button.invoke()
+            released = app.question.get(), app.body.get("1.0", "end-1c"), tuple(app.links)
+            pin_result = unchanged, pinned_view, released, latest["text"]
+            root.quit()
+            return
     if stamp >= deadline or playback_done.is_set():
         root.quit()
     else:
@@ -136,6 +158,20 @@ def sample_screen():
 # arbitrary number of subsequent timer events before its caller can sample.
 root.after(15, sample_screen)
 root.mainloop()
+if PIN_TEST:
+    print("SPEECH_PIN_EVENTS", events, flush=True)
+    print("SPEECH_PIN_RESULT", pin_result, flush=True)
+    app.close()
+    assert first_pinned.is_set() and pin_result, "Both recorded questions must reach their own answers"
+    unchanged, first, released, transcript = pin_result
+    assert unchanged and "программ" in first[0].lower() and first[2], first
+    assert released[0] == transcript and "преамбул" in transcript.lower(), released
+    assert released[1] and released[1] != first[1] and released[2] and released[2] != first[2], released
+    for mark, word in zip(marks, ["программ", "преамбул"]):
+        answered = next(t for t, kind, value in events if kind == "answer" and t >= mark["start"] and word in value.lower())
+        print("PIN_ANSWER_MS", word, round((answered - mark["end"]) * 1000), flush=True)
+    sys.exit(0)
+
 results = []
 for idx, mark in enumerate(marks):
     if "end" not in mark:
