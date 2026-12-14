@@ -16,7 +16,12 @@ with patch("ai_answers.ollama_request", side_effect=AssertionError("unexpected A
         assert row["kind"] == "answer" and "преамбул" in row["source"].lower(), (phrase, row)
         assert "https://" in row["article_url"] and "forum.russia.online" not in row["article_url"]
     for phrase, target in (
+        ("Кто кому подчиняется по ПГО?", "ПГО"),
+        ("Кому подчиняется Следственный комитет?", "ПГО"),
         ("Кому подчиняются сотрудники МВД?", "ПГО"),
+        ("Что предлагает ваша партия?", "ПНС"),
+        ("Каковы цели ПНС?", "ПНС"),
+        ("О чём преамбула нашей партии?", "ПНС"),
         ("Кто кандидат в премьеры от нашей партии?", "ПНС"),
         ("Пункт 1.1 правил криминальных организаций", "Правила криминальных организаций"),
     ):
