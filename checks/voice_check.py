@@ -236,3 +236,20 @@ if STRICT:
         and len(lines) == 2
         and all("программ" in t.lower() for t in lines)
     ), (output.returncode, output.stderr[-1500:])
+
+    # Launch by the same EXE the player double-clicks, from outside the application folder.
+    subprocess.run(
+        [str(PACKAGE / "RP Copilot.exe")], cwd=OUTPUT, timeout=10, check=True
+    )
+    user.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    user.FindWindowW.restype = wintypes.HWND
+    until = time.monotonic() + 12
+    launched = None
+    while time.monotonic() < until:
+        launched = user.FindWindowW(None, "RP Copilot")
+        if launched:
+            break
+        time.sleep(0.1)
+    assert launched, "Windows launcher did not open the overlay"
+    user.PostMessageW(wintypes.HWND(launched), 0x0010, 0, 0)
+    print("RP Copilot.exe opened the overlay from the Cyrillic directory.", flush=True)
